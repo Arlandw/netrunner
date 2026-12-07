@@ -5863,6 +5863,43 @@
      (is (not= pad nil) "PAD should be in Heap")
      (is (not= se nil) "~ should still be installed"))))
 
+(deftest syvatogor-excavator-declining-uses-it-up
+  ;; Declining the select prompt uses the once-per-turn
+  (do-game
+   (new-game {:corp {:hand ["Svyatogor Excavator" "PAD Campaign"]}})
+   (play-from-hand state :corp "PAD Campaign" "New remote")
+   (play-from-hand state :corp "Svyatogor Excavator" "New remote")
+   (let [se (get-content state :remote2 0)
+         pad (get-content state :remote1 0)]
+     (rez state :corp (refresh se))
+     (card-ability state :corp (refresh se) 0)
+     (is (prompt-is-type? state :corp :select) "select prompt")
+     (is (changed? [(:credit (get-corp)) 0]
+           (click-prompt state :corp "Done"))
+         "declining does not gain credits")
+     (card-ability state :corp (refresh se) 0)
+     (is (not (prompt-is-type? state :corp :select)) "declined: not again this turn")
+     (is (= "PAD Campaign" (:title (refresh pad))) "PAD Campaign still installed"))))
+
+(deftest syvatogor-excavator-declining-can-be-used-next-turn
+  ;; After declining, the ability is available again next turn
+  (do-game
+   (new-game {:corp {:hand ["Svyatogor Excavator" "PAD Campaign"]}})
+   (play-from-hand state :corp "PAD Campaign" "New remote")
+   (play-from-hand state :corp "Svyatogor Excavator" "New remote")
+   (let [se (get-content state :remote2 0)
+         pad (get-content state :remote1 0)]
+     (rez state :corp (refresh se))
+     (card-ability state :corp (refresh se) 0)
+     (click-prompt state :corp "Done")
+     (take-credits state :corp)
+     (take-credits state :runner)
+     (is (changed? [(:credit (get-corp)) 3]
+           (card-ability state :corp (refresh se) 0)
+           (click-card state :corp (refresh pad)))
+         "gained 3 credits after using it next turn")
+     (is (nil? (refresh pad)) "PAD Campaign should be in Heap"))))
+
 (deftest syvatogor-excavator-triggered-at-start-of-turn
   ;; Syvatogor Excavator - Triggered at start of turn
   (do-game

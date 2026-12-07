@@ -3169,6 +3169,8 @@
                  :choices {:not-self true
                            :req (req (corp? target)
                                           (installed? target))}
+                 ;; Declining the select prompt uses the once-per-turn
+                 :cancel {:once :per-turn}
                  :msg {:public (msg "trash " (card-str state target) " and gain 3 [Credits]")
                        :corp (msg "trash " (card-str state target {:maybe-visible true}) " and gain 3 [Credits]")}
                  :effect (effect (wait-for (trash state side target {:unpreventable true
