@@ -3426,6 +3426,42 @@
         "3 programs in Heap")
     (is (= 11 (:credit (get-runner))) "Gained 6 credits from 3 trashed programs")))
 
+(deftest freelance-coding-contract-trashes-programs-in-the-order-chosen
+  ;; Programs trashed together land in the Heap in the order they were picked
+  (doseq [order [["Mimic" "Corroder" "Inti" "Cloak"]
+                 ["Cloak" "Inti" "Corroder" "Mimic"]
+                 ["Inti" "Mimic" "Cloak" "Corroder"]]]
+    (do-game
+      (new-game {:runner {:hand ["Freelance Coding Contract"
+                                 "Cloak" "Inti" "Corroder" "Mimic"]}})
+      (take-credits state :corp)
+      (play-from-hand state :runner "Freelance Coding Contract")
+      (doseq [title order]
+        (click-card state :runner (find-card title (:hand (get-runner)))))
+      (click-prompt state :runner "Done")
+      (is (= (conj order "Freelance Coding Contract") (mapv :title (:discard (get-runner))))
+          (str "Heap holds the programs in the order they were picked: " order)))))
+
+(deftest freelance-coding-contract-still-gains-credits-for-each-program
+  ;; Reverse case: the ability still trashes the chosen programs and pays 2 credits each
+  (do-game
+    (new-game {:runner {:hand ["Freelance Coding Contract"
+                               "Cloak" "Paricia" "Inti" "Corroder" "Mimic"]}})
+    (take-credits state :corp)
+    (play-from-hand state :runner "Freelance Coding Contract")
+    (click-card state :runner (find-card "Mimic" (:hand (get-runner))))
+    (click-card state :runner (find-card "Inti" (:hand (get-runner))))
+    (click-card state :runner (find-card "Cloak" (:hand (get-runner))))
+    (is (changed? [(:credit (get-runner)) 6]
+          (click-prompt state :runner "Done"))
+        "Gained 2 credits per trashed program")
+    (is (= #{"Cloak" "Inti" "Mimic"}
+           (set (map :title (filter program? (:discard (get-runner))))))
+        "The 3 chosen programs are in the Heap")
+    (is (= #{"Corroder" "Paricia"}
+           (set (map :title (:hand (get-runner)))))
+        "The unchosen programs stay in the Grip")))
+
 (deftest game-day
   ;; Game Day - draw until at handsize
   (do-game
